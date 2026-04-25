@@ -6,7 +6,7 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
-const path = require('path');
+const path = require('node:path');
 
 // Import database connection
 const sequelize = require('./config/database');
@@ -30,6 +30,7 @@ const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+let dbInitPromise;
 
 // Middleware
 app.use(cors());
@@ -61,16 +62,32 @@ app.get('/api/health', (req, res) => {
 // Error handling middleware (must be last)
 app.use(errorHandler);
 
-// Database connection and server start
+// Initialize DB once and reuse across serverless invocations.
+const initializeDatabase = async () => {
+  if (!dbInitPromise) {
+    dbInitPromise = (async () => {
+      await sequelize.authenticate();
+      console.log('✓ Database connection established successfully');
+
+      // Optional sync for local dev only. Avoid schema sync in production/serverless.
+      if (process.env.DB_SYNC === 'true') {
+        await sequelize.sync({ alter: false });
+        console.log('✓ Database models synchronized');
+      }
+    })().catch((error) => {
+      // Reset promise so future attempts can retry after a failed init.
+      dbInitPromise = null;
+      throw error;
+    });
+  }
+
+  return dbInitPromise;
+};
+
+// Database connection and server start (local runtime)
 const startServer = async () => {
   try {
-    // Test database connection
-    await sequelize.authenticate();
-    console.log('✓ Database connection established successfully');
-
-    // Sync database models (use { force: false } in production)
-    await sequelize.sync({ alter: false });
-    console.log('✓ Database models synchronized');
+    await initializeDatabase();
 
     // Start server
     app.listen(PORT, () => {
@@ -83,6 +100,12 @@ const startServer = async () => {
   }
 };
 
-startServer();
+if (require.main === module) {
+  startServer();
+}
 
-module.exports = app;
+module.exports = {
+  app,
+  initializeDatabase,
+  startServer
+};
