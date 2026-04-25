@@ -8,6 +8,15 @@ const path = require('path');
 const multer = require('multer');
 const { Op } = require('sequelize');
 const { Resource, User } = require('../models');
+const os = require('node:os');
+
+const resolveUploadPath = (configuredPath, fallbackFolder) => {
+  if (configuredPath && path.isAbsolute(configuredPath)) {
+    return configuredPath;
+  }
+
+  return path.join(os.tmpdir(), 'uploads', fallbackFolder);
+};
 
 const RESOURCE_TYPES = [
   'research_paper',
@@ -32,7 +41,7 @@ const removeStoredResourceFile = async (fileUrl) => {
   if (!fileUrl) return;
 
   const fileName = path.basename(fileUrl);
-  const filePath = path.join(process.env.RESOURCE_UPLOAD_PATH || './uploads/resources', fileName);
+  const filePath = path.join(resolveUploadPath(process.env.RESOURCE_UPLOAD_PATH, 'resources'), fileName);
   try {
     await fs.unlink(filePath);
   } catch (unlinkError) {
@@ -42,7 +51,7 @@ const removeStoredResourceFile = async (fileUrl) => {
 
 const storage = multer.diskStorage({
   destination: async (req, file, cb) => {
-    const uploadPath = process.env.RESOURCE_UPLOAD_PATH || './uploads/resources';
+    const uploadPath = resolveUploadPath(process.env.RESOURCE_UPLOAD_PATH, 'resources');
     try {
       await fs.mkdir(uploadPath, { recursive: true });
       cb(null, uploadPath);

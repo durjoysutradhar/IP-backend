@@ -63,9 +63,11 @@ router.post(
     body('total_copies')
       .isInt({ min: 1 })
       .withMessage('Total copies must be at least 1'),
-    body('isbn').optional().trim(),
-    body('description').optional().trim(),
-    body('publication_year').optional().isInt({ min: 1000, max: 9999 })
+    body('isbn').optional({ checkFalsy: true }).trim(),
+    body('description').optional({ checkFalsy: true }).trim(),
+    body('publication_year')
+      .optional({ checkFalsy: true, nullable: true })
+      .isInt({ min: 1000, max: 9999 })
   ],
   validate,
   bookController.createBook
@@ -85,9 +87,11 @@ router.put(
     body('author').optional().trim().notEmpty(),
     body('category_id').optional().isInt(),
     body('total_copies').optional().isInt({ min: 0 }),
-    body('isbn').optional().trim(),
-    body('description').optional().trim(),
-    body('publication_year').optional().isInt({ min: 1000, max: 9999 })
+    body('isbn').optional({ checkFalsy: true }).trim(),
+    body('description').optional({ checkFalsy: true }).trim(),
+    body('publication_year')
+      .optional({ checkFalsy: true, nullable: true })
+      .isInt({ min: 1000, max: 9999 })
   ],
   validate,
   bookController.updateBook

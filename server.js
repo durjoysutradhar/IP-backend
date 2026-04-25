@@ -7,6 +7,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const path = require('node:path');
+const os = require('node:os');
 
 // Import database connection
 const sequelize = require('./config/database');
@@ -37,8 +38,8 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Static files for uploaded notes
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// Static files for uploaded files in serverless temp storage
+app.use('/uploads', express.static(path.join(os.tmpdir(), 'uploads')));
 
 // API Routes
 app.use('/api/auth', authRoutes);

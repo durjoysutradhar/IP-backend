@@ -7,11 +7,20 @@ const { Note, Book, User } = require('../models');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs').promises;
+const os = require('node:os');
+
+const resolveUploadPath = (configuredPath, fallbackFolder) => {
+  if (configuredPath && path.isAbsolute(configuredPath)) {
+    return configuredPath;
+  }
+
+  return path.join(os.tmpdir(), 'uploads', fallbackFolder);
+};
 
 // Configure multer for file upload
 const storage = multer.diskStorage({
   destination: async (req, file, cb) => {
-    const uploadPath = process.env.UPLOAD_PATH || './uploads/notes';
+    const uploadPath = resolveUploadPath(process.env.UPLOAD_PATH, 'notes');
     try {
       await fs.mkdir(uploadPath, { recursive: true });
       cb(null, uploadPath);
