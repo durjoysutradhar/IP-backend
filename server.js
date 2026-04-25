@@ -54,6 +54,14 @@ app.use('/api/resources', resourceRoutes);
 app.use('/api/search', searchRoutes);
 app.use('/api/notices', noticeRoutes);
 
+// Root route for basic deployment checks
+app.get('/', (req, res) => {
+  res.json({
+    status: 'OK',
+    message: 'EduLibrary API is running'
+  });
+});
+
 // Health check route
 app.get('/api/health', (req, res) => {
   res.json({ status: 'OK', message: 'EduLibrary API is running' });
